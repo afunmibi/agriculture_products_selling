@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { productsApi } from '@/api/products';
 import { reviewsApi } from '@/api/reviews';
+import { settingsApi } from '@/api/settings';
 import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
 import { Star, Heart, ShoppingCart, ChevronLeft, ChevronRight, Minus, Plus, MessageCircle, Truck, Shield } from 'lucide-react';
@@ -26,6 +27,11 @@ export default function ProductDetail() {
     queryKey: ['related-products', product?.id],
     queryFn: () => productsApi.getRelatedProducts(product!.id, 4),
     enabled: !!product?.id,
+  });
+
+  const { data: publicSettings } = useQuery({
+    queryKey: ['public-settings'],
+    queryFn: settingsApi.getPublicSettings,
   });
 
   const { data: reviewsData } = useQuery({
@@ -59,6 +65,11 @@ export default function ProductDetail() {
 
   const images = product.images?.length ? product.images : [null];
   const currentImage = images[selectedImage];
+  const parseSettingNumber = (value: string | undefined, fallback: number) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : fallback;
+  };
+  const freeDeliveryThreshold = parseSettingNumber(publicSettings?.free_delivery_threshold, 50);
 
   const handleAddToCart = () => {
     addItem(product, quantity);
@@ -284,7 +295,7 @@ export default function ProductDetail() {
               <p>We deliver fresh agricultural products directly from farms to your doorstep.</p>
               <ul className="list-disc list-inside space-y-2">
                 <li>Delivery within 2-3 business days</li>
-                <li>Free delivery on orders above {formatCurrency(50 * 1500)}</li>
+                <li>Free delivery on orders above {formatCurrency(freeDeliveryThreshold)}</li>
                 <li>Freshness guarantee - if not satisfied, get a full refund</li>
                 <li>Delivery available in all major cities</li>
               </ul>

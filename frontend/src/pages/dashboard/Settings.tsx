@@ -170,7 +170,7 @@ export default function DashboardSettings() {
             <div className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Fee (₦)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Fee (NGN)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -180,7 +180,7 @@ export default function DashboardSettings() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Minimum Order Amount (₦)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Minimum Order Amount (NGN)</label>
                   <input
                     type="number"
                     value={settings.min_order_amount}
@@ -189,7 +189,7 @@ export default function DashboardSettings() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Free Delivery Threshold (₦)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Free Delivery Threshold (NGN)</label>
                   <input
                     type="number"
                     value={settings.free_delivery_threshold}

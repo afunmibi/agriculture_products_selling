@@ -341,7 +341,15 @@ class DashboardController extends Controller
 
     public function publicSettings()
     {
-        $settings = Setting::whereIn('setting_key', ['shop_name', 'tagline', 'delivery_fee', 'whatsapp'])->get()->pluck('setting_value', 'setting_key');
+        $settings = Setting::whereIn('setting_key', [
+            'shop_name',
+            'tagline',
+            'delivery_fee',
+            'free_delivery_threshold',
+            'whatsapp',
+            'email',
+            'phone',
+        ])->get()->pluck('setting_value', 'setting_key');
         return response()->json($settings);
     }
 

@@ -1,14 +1,64 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useCartStore } from '@/stores/cartStore';
-import { Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
+import { settingsApi } from '@/api/settings';
+import { Minus, Plus, Trash2, ShoppingBag, MessageCircle, Mail } from 'lucide-react';
 import { formatCurrency } from '@/utils/currency';
 
 export default function Cart() {
   const { items, updateQuantity, removeItem, getTotal, clearCart } = useCartStore();
   const total = getTotal();
-  const freeDeliveryThreshold = 50 * 1500; // 50 USD converted to Naira
-  const deliveryFeeThreshold = 5.99 * 1500; // 5.99 USD converted to Naira
+  const { data: publicSettings } = useQuery({
+    queryKey: ['public-settings'],
+    queryFn: settingsApi.getPublicSettings,
+  });
+
+  const parseSettingNumber = (value: string | undefined, fallback: number) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : fallback;
+  };
+  const freeDeliveryThreshold = parseSettingNumber(publicSettings?.free_delivery_threshold, 50);
+  const deliveryFeeThreshold = parseSettingNumber(publicSettings?.delivery_fee, 5.99);
   const deliveryFee = total > freeDeliveryThreshold ? 0 : deliveryFeeThreshold;
+
+  const normalizeWhatsapp = (value?: string) => {
+    if (!value) return '';
+    const digits = value.replace(/\D/g, '');
+    if (digits.length === 11 && digits.startsWith('0')) {
+      return `234${digits.slice(1)}`;
+    }
+    return digits;
+  };
+
+  const buildOrderMessage = () => {
+    const shopName = publicSettings?.shop_name ? ` for ${publicSettings.shop_name}` : '';
+    const cartUrl = typeof window !== 'undefined' ? `${window.location.origin}/cart` : '';
+    const lines = [
+      `Cart order request${shopName}`,
+      '',
+      'Items:',
+      ...items.map((item) => {
+        const price = (item.product.discount_price || item.product.price) * item.quantity;
+        return `- ${item.product.name} x${item.quantity} = ${formatCurrency(price)}`;
+      }),
+      '',
+      `Subtotal: ${formatCurrency(total)}`,
+      `Delivery: ${deliveryFee === 0 ? 'Free' : formatCurrency(deliveryFee)}`,
+      `Total: ${formatCurrency(total + deliveryFee)}`,
+    ];
+    if (cartUrl) {
+      lines.push('', `Cart link: ${cartUrl}`);
+    }
+    return lines.join('\n');
+  };
+
+  const orderMessage = buildOrderMessage();
+  const whatsappNumber = normalizeWhatsapp(publicSettings?.whatsapp);
+  const whatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(orderMessage)}` : '';
+  const email = publicSettings?.email?.trim();
+  const emailUrl = email
+    ? `mailto:${email}?subject=${encodeURIComponent('Cart Order Request')}&body=${encodeURIComponent(orderMessage)}`
+    : '';
 
   if (items.length === 0) {
     return (
@@ -93,6 +143,30 @@ export default function Cart() {
             <Link to="/checkout" className="btn-primary w-full text-center block py-3">
               Proceed to Checkout
             </Link>
+            <div className="mt-4 space-y-2">
+              <a
+                href={whatsappUrl || undefined}
+                target="_blank"
+                rel="noreferrer"
+                className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg border ${whatsappUrl ? 'border-green-500 text-green-600 hover:bg-green-50' : 'border-gray-200 text-gray-400 cursor-not-allowed'}`}
+                onClick={(e) => {
+                  if (!whatsappUrl) e.preventDefault();
+                }}
+              >
+                <MessageCircle size={18} />
+                Order via WhatsApp
+              </a>
+              <a
+                href={emailUrl || undefined}
+                className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg border ${emailUrl ? 'border-gray-300 text-gray-700 hover:bg-gray-50' : 'border-gray-200 text-gray-400 cursor-not-allowed'}`}
+                onClick={(e) => {
+                  if (!emailUrl) e.preventDefault();
+                }}
+              >
+                <Mail size={18} />
+                Email Order
+              </a>
+            </div>
             <button onClick={clearCart} className="w-full mt-3 text-red-500 text-sm hover:underline">
               Clear Cart
             </button>
